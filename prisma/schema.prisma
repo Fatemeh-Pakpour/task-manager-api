@@ -1,0 +1,87 @@
+// Prisma Schema — the single source of truth for your database structure.
+// Every model here maps to a table in PostgreSQL.
+// Run `npm run db:migrate` to apply changes as a migration.
+// Run `npm run db:generate` to regenerate the TypeScript client after schema changes.
+
+generator client {
+  provider = "prisma-client"
+  // Output the generated client inside src/ so TypeScript can find it within rootDir
+  output   = "../src/generated/prisma"
+}
+
+// Prisma v7: connection URLs are NO LONGER declared here.
+//   - For Prisma CLI commands (migrate, generate, studio): see prisma.config.ts
+//   - For runtime (PrismaClient): pass `accelerateUrl` to the constructor (see src/lib/prisma.ts)
+// Note: the Prisma VS Code Language Server may show a false "url is missing" warning here —
+// that is a known LSP lag behind the Prisma v7 format and does not affect the actual build.
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── ENUMS ────────────────────────────────────────────────────────────────────
+// Enums constrain a field to a fixed set of values at the DB level.
+// They prevent "magic strings" and make state transitions explicit.
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+// ─── MODELS ───────────────────────────────────────────────────────────────────
+
+// User: represents someone who owns projects and can be assigned tasks.
+// In a real app you'd store a hashed password too (never plaintext).
+model User {
+  id        String   @id @default(cuid())   // cuid() = collision-resistant unique ID
+  name      String
+  email     String   @unique                // Unique constraint → DB index + error on dup
+  createdAt DateTime @default(now())
+
+  // Relations
+  projects  Project[]                       // A user can own many projects
+  tasks     Task[]    @relation("TaskAssignee") // A user can be assigned many tasks
+}
+
+// Project: a container of tasks, owned by one user.
+model Project {
+  id          String   @id @default(cuid())
+  name        String
+  description String?                       // ? = nullable column
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt           // Auto-updated on every save
+
+  // Foreign key → who owns this project
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id])
+
+  // One project → many tasks
+  tasks       Task[]
+}
+
+// Task: the core entity. Belongs to a project, optionally assigned to a user.
+model Task {
+  id          String     @id @default(cuid())
+  title       String
+  description String?
+  status      TaskStatus @default(TODO)
+  priority    Priority   @default(MEDIUM)
+  dueDate     DateTime?                     // Optional deadline
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // Every task must belong to exactly one project.
+  // onDelete: Cascade means if the project is deleted, its tasks are too.
+  projectId   String
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  // A task can optionally be assigned to a user.
+  assigneeId  String?
+  assignee    User?      @relation("TaskAssignee", fields: [assigneeId], references: [id])
+}

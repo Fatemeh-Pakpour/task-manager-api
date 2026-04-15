@@ -1,0 +1,24 @@
+{
+  // TypeScript configuration for a Node.js Express backend.
+  // "strict" mode catches the most bugs at compile-time.
+  // "commonjs" is the simplest module format for Node + ts-node development.
+  "compilerOptions": {
+    "rootDir": "./src",          // All source TypeScript lives under src/
+    "outDir": "./dist",          // Compiled JS goes here for production
+    "module": "commonjs",        // Node.js-native module format
+    "target": "es2022",          // Modern JS features (async/await, optional chaining)
+    "lib": ["es2022"],
+    "types": ["node"],           // Include Node.js global types (process, Buffer, etc.)
+    "esModuleInterop": true,     // Allows: import express from 'express'
+    "allowSyntheticDefaultImports": true,
+    "sourceMap": true,           // Maps runtime errors back to .ts line numbers
+    "declaration": true,         // Generates .d.ts type files alongside compiled JS
+    "strict": true,              // Enables all strict type-checking options
+    "skipLibCheck": true,        // Skip type-checking node_modules (faster builds)
+    "resolveJsonModule": true,   // Allows: import config from './config.json'
+    "isolatedModules": true,     // Ensures each file is a self-contained module
+    "moduleDetection": "force"   // Treat every file as a module (prevents global scope leaks)
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist"]
+}
